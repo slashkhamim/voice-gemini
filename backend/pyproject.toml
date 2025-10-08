@@ -1,0 +1,24 @@
+[project]
+name = "voice-gemini-backend"
+version = "0.1.0"
+description = "FastAPI backend that forwards audio to Gemini Live and streams responses."
+authors = [{name="Khamim"}]
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.95.0",
+  "python-dotenv>=1.0.0",
+  "uvicorn>=0.22.0",
+  "google-genai>=1.41.0",
+  "soundfile>=0.12.1",
+  "librosa>=0.9.2",
+  "pydub>=0.25.1",
+  "langdetect>=1.0.9",
+  "gTTS>=2.5.4",
+]
+
+[tool.setuptools]
+py-modules = ["main"]
+
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
