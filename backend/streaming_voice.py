@@ -4,8 +4,9 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
 from google.genai import types
-from google.genai.types import LiveConnectConfig
+from google.genai.types import LiveConnectConfig, SpeechConfig, VoiceConfig, ThinkingConfig
 from dotenv import load_dotenv
+from datetime import datetime
 
 load_dotenv()
 
@@ -14,16 +15,23 @@ GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 if not GOOGLE_API_KEY:
     raise ValueError("GOOGLE_API_KEY environment variable not set!")
 
-client = genai.Client(api_key=GOOGLE_API_KEY)
+client = genai.Client(api_key=GOOGLE_API_KEY, http_options={"api_version": "v1alpha"})
 
-MODEL = "models/gemini-2.0-flash-live-001"
+MODEL = "gemini-2.5-flash-native-audio-preview-09-2025"
 
 # Gemini Live client configuration
 SEND_SAMPLE_RATE = 16000
-RECEIVE_SAMPLE_RATE = 24000
 
 CONFIG = LiveConnectConfig(
     response_modalities=["AUDIO"],
+    speech_config=SpeechConfig(
+        voice_config=VoiceConfig(
+            prebuilt_voice_config={"voice_name": "Charon"}
+        )
+    ),
+    thinking_config=ThinkingConfig(
+        thinking_budget=0,
+    )
 )
 
 # Initialize FastAPI app
@@ -62,6 +70,7 @@ async def websocket_endpoint(websocket: WebSocket):
                                 mime_type=f"audio/pcm;rate={SEND_SAMPLE_RATE}"
                             )
                         )
+                        print(f"{datetime.now()} Sending audio to gemini with size {len(audio_bytes)} bytes")
                 except WebSocketDisconnect:
                     print("Client disconnected (receive side)")
                     stop_event.set()
@@ -77,6 +86,7 @@ async def websocket_endpoint(websocket: WebSocket):
                             if stop_event.is_set():
                                 break
                             if response.data:
+                                print(f"{datetime.now()} Sending audio to client with size {len(response.data)} bytes")
                                 await websocket.send_bytes(response.data)
                 except WebSocketDisconnect:
                     print("Client disconnected (send side)")
